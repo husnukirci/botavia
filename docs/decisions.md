@@ -250,3 +250,31 @@ follow from SDK 56 (Jest on the 29 line that `jest-expo` targets, ESLint 9 for
 `eslint-config-expo` compatibility, and an `.npmrc` `legacy-peer-deps` for the
 React 19 peer tree) are implementation details recorded in the Phase 0
 `HANDOFF.md`, not separate decisions.
+
+---
+
+## ADR-014 — Ephemeral rate-limit counters in Workers KV (refines ADR-004)
+
+**Status:** Accepted. Refines, does not supersede, ADR-004.
+
+**Context.** ADR-004 specifies a stateless Worker that "stores nothing" *and*
+"enforces a per-device rate limit." Those pull in opposite directions: a real
+per-device daily cap — the plan's cost ceiling (`PLAN.md §6` Phase 2) — needs a
+counter that survives between requests. Cloudflare's native rate-limit binding
+only supports short windows (seconds), not a daily quota, so it can't express
+"10/day per device."
+
+**Decision.** Keep one piece of state: a per-device daily counter in Workers KV,
+keyed by an opaque per-install device id and the UTC date, expiring at UTC
+midnight. No domain data, no user content, no request/response bodies are ever
+stored — only an integer count per device per day. "Stores nothing" in ADR-004
+is refined to "stores no domain or user data."
+
+**Consequences.** The daily cap (abuse guard + cost ceiling) becomes real and
+enforceable. KV's free tier keeps recurring cost at zero (invariant #6 holds).
+The counter is best-effort (KV is eventually consistent), which is acceptable for
+a soft cost ceiling — it is not a transactional limit. The Worker remains
+stateless with respect to everything that matters: it can be redeployed or scaled
+freely, and losing the KV namespace only resets quotas. Considered and rejected:
+the native binding (can't do daily windows) and a Durable Object (heavier, and
+its consistency guarantees aren't needed for a soft cap).
