@@ -4,7 +4,7 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { StateMessage } from '@/components/state-message';
 import { db } from '@/db/client';
-import { updatePlant, type PlantInput } from '@/db/queries/plants';
+import { addPhoto, updatePlant, type PlantInput } from '@/db/queries/plants';
 import { plantFormFromDetail } from '@/plants/form';
 import { PlantForm } from '@/plants/plant-form';
 import { usePlantDetail } from '@/plants/use-plants';
@@ -14,8 +14,9 @@ export default function EditPlantScreen() {
   const router = useRouter();
   const state = usePlantDetail(id);
 
-  const handleSave = (input: PlantInput) => {
+  const handleSave = (input: PlantInput, newPhotoUri: string | null) => {
     updatePlant(db, id, input);
+    if (newPhotoUri) addPhoto(db, { plantId: id, fileUri: newPhotoUri, makePrimary: true });
     router.back();
   };
 
@@ -28,6 +29,11 @@ export default function EditPlantScreen() {
             initial={plantFormFromDetail(state.detail)}
             submitLabel="Save changes"
             onSubmit={handleSave}
+            initialPhotoUri={
+              state.detail.photos.find((p) => p.isPrimary)?.fileUri ??
+              state.detail.photos[0]?.fileUri ??
+              null
+            }
           />
         </Screen>
       ) : (

@@ -1,4 +1,4 @@
-import { type ReactNode, useReducer, useState } from 'react';
+import { useReducer, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -12,19 +12,27 @@ import {
   toPlantInput,
   type PlantFormState,
 } from '@/plants/form';
+import { PhotoPicker } from '@/plants/photo-picker';
 import { space } from '@/theme/tokens';
 
 interface PlantFormProps {
   initial: PlantFormState;
   submitLabel: string;
-  onSubmit: (input: PlantInput) => void;
-  /** Optional photo area rendered above the fields (wired by the screens). */
-  photoArea?: ReactNode;
+  /** `newPhotoUri` is the freshly picked photo this session, or null if unchanged. */
+  onSubmit: (input: PlantInput, newPhotoUri: string | null) => void;
+  /** The plant's current primary photo, shown until a new one is picked. */
+  initialPhotoUri?: string | null;
 }
 
-export function PlantForm({ initial, submitLabel, onSubmit, photoArea }: PlantFormProps) {
+export function PlantForm({
+  initial,
+  submitLabel,
+  onSubmit,
+  initialPhotoUri = null,
+}: PlantFormProps) {
   const [state, dispatch] = useReducer(plantFormReducer, initial);
   const [attempted, setAttempted] = useState(false);
+  const [newPhotoUri, setNewPhotoUri] = useState<string | null>(null);
   const errors = plantFormErrors(state);
 
   const set = (field: keyof PlantFormState) => (value: string) =>
@@ -32,12 +40,12 @@ export function PlantForm({ initial, submitLabel, onSubmit, photoArea }: PlantFo
 
   const handleSubmit = () => {
     setAttempted(true);
-    if (isSubmittable(state)) onSubmit(toPlantInput(state));
+    if (isSubmittable(state)) onSubmit(toPlantInput(state), newPhotoUri);
   };
 
   return (
     <View style={styles.form}>
-      {photoArea}
+      <PhotoPicker uri={newPhotoUri ?? initialPhotoUri} onChange={setNewPhotoUri} />
 
       <TextField
         label="Name"

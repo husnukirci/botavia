@@ -8,6 +8,7 @@ import { Screen } from '@/components/screen';
 import { StateMessage } from '@/components/state-message';
 import { db } from '@/db/client';
 import { deletePlant, type PlantDetail } from '@/db/queries/plants';
+import { deletePhotoFiles } from '@/plants/photos';
 import { usePlantDetail } from '@/plants/use-plants';
 import { color, radius, space } from '@/theme/tokens';
 
@@ -23,7 +24,8 @@ export default function PlantDetailScreen() {
         text: 'Remove',
         style: 'destructive',
         onPress: () => {
-          deletePlant(db, id);
+          const removedUris = deletePlant(db, id);
+          deletePhotoFiles(removedUris);
           router.back();
         },
       },
