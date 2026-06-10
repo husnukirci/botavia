@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+dist/
+web-build/
+coverage/
+android/
+ios/
+package-lock.json
+
+# Authored prose and editor config — formatted by hand, not Prettier.
+*.md
+.vscode/
