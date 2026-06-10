@@ -72,6 +72,19 @@ never in the app or repo.
    level (`outcome.test.ts`); the suggestion view has one render smoke test. Worth
    solving before Phase 4's heavier screen tests.
 
+### Dev note (on-device testing)
+
+`fix(db): generate ids without assuming a global crypto` — Expo Go's Hermes has
+no `globalThis.crypto`, so `newId()` threw the first time an id was generated
+on-device. Latent since Phase 1 (only ever verified by seeding the DB directly).
+
+Editing source while testing on the simulator triggers Fast Refresh, which
+reloads the native expo-sqlite context under live screens and surfaces
+`AppContextLost: The app context has been lost` (in Drizzle's `useLiveQuery`
+cleanup), resetting app state mid-flow. It's a dev-only hot-reload artifact, not
+a runtime bug — but it makes manual testing confusing. **Make edits, then hand a
+clean reload to test against; don't hot-reload under an active session.**
+
 ### Exact first action for Phase 3
 
 Build the scheduling engine's pure core first: `npx expo install expo-notifications`,
