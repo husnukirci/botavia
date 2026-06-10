@@ -1,44 +1,104 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Link, Stack, useRouter } from 'expo-router';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
-import { color, space, typography } from '@/theme/tokens';
+import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { PlantThumb } from '@/components/plant-thumb';
+import { Screen } from '@/components/screen';
+import { StateMessage } from '@/components/state-message';
+import { usePlantList } from '@/plants/use-plants';
+import { color, radius, space } from '@/theme/tokens';
 
-export default function HomeScreen() {
+export default function PlantListScreen() {
+  const router = useRouter();
+  const list = usePlantList();
+
   return (
-    <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <View style={styles.content}>
-        <Text style={styles.tagline}>Botavia</Text>
-        <Text style={styles.subtitle}>The way of plants.</Text>
-        <Text style={styles.note}>
-          Your collection lives here. Soon you&apos;ll add your first plant.
-        </Text>
-      </View>
-    </SafeAreaView>
+    <>
+      <Stack.Screen
+        options={{
+          title: 'Your plants',
+          headerRight: () => (
+            <Link href="/plant/new" accessibilityLabel="Add plant">
+              <AppText variant="bodyStrong" tone="brand">
+                Add
+              </AppText>
+            </Link>
+          ),
+        }}
+      />
+
+      {list.status === 'error' ? (
+        <Screen>
+          <StateMessage
+            title="Your collection didn't load"
+            body="Something went wrong reading your plants. Reopen the app to try again."
+          />
+        </Screen>
+      ) : list.status === 'empty' ? (
+        <Screen>
+          <StateMessage
+            title="No plants yet"
+            body="Add your first plant and its care will live here."
+            action={<Button label="Add plant" onPress={() => router.push('/plant/new')} />}
+          />
+        </Screen>
+      ) : (
+        <FlatList
+          style={styles.list}
+          contentContainerStyle={styles.listContent}
+          data={list.items}
+          keyExtractor={(item) => item.id}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          renderItem={({ item }) => (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(`/plant/${item.id}`)}
+              style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+            >
+              <PlantThumb uri={item.primaryPhotoUri} name={item.displayName} />
+              <View style={styles.cardText}>
+                <AppText variant="bodyStrong">{item.displayName}</AppText>
+                {item.room ? (
+                  <AppText variant="bodySmall" tone="muted">
+                    {item.room}
+                  </AppText>
+                ) : null}
+              </View>
+            </Pressable>
+          )}
+        />
+      )}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  list: {
     flex: 1,
     backgroundColor: color.background,
   },
-  content: {
+  listContent: {
+    padding: space.xl,
+  },
+  separator: {
+    height: space.md,
+  },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.md,
+    backgroundColor: color.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: color.border,
+  },
+  cardPressed: {
+    opacity: 0.85,
+  },
+  cardText: {
     flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: space.xl,
-    gap: space.sm,
-  },
-  tagline: {
-    ...typography.display,
-    color: color.brand,
-  },
-  subtitle: {
-    ...typography.heading,
-    color: color.text,
-  },
-  note: {
-    ...typography.body,
-    color: color.textMuted,
-    marginTop: space.md,
+    gap: space.xs,
   },
 });
