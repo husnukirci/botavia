@@ -97,8 +97,12 @@ export function deletePlant(db: Database, plantId: string): string[] {
   return removed.map((row) => row.fileUri);
 }
 
-/** The whole collection, each with its primary photo URI, newest first. */
-export function listPlants(db: Database): PlantListItem[] {
+// --- Query builders ---------------------------------------------------------
+// Returned unexecuted so the reactive hooks (useLiveQuery) and the executed
+// helpers below share one definition.
+
+/** The collection list, each row with its primary photo URI, newest first. */
+export function plantListQuery(db: Database) {
   return (
     db
       .select({
@@ -112,23 +116,39 @@ export function listPlants(db: Database): PlantListItem[] {
       // Order by insertion (rowid), so "newest first" is deterministic even when
       // createdAt ties at second resolution.
       .orderBy(sql`plants.rowid desc`)
-      .all()
   );
+}
+
+export function plantRowQuery(db: Database, plantId: string) {
+  return db.select().from(plants).where(eq(plants.id, plantId));
+}
+
+export function careProfileQuery(db: Database, plantId: string) {
+  return db.select().from(careProfiles).where(eq(careProfiles.plantId, plantId));
+}
+
+export function plantPhotosQuery(db: Database, plantId: string) {
+  return db
+    .select()
+    .from(photos)
+    .where(eq(photos.plantId, plantId))
+    .orderBy(desc(photos.createdAt));
+}
+
+// --- Executed reads ----------------------------------------------------------
+
+/** The whole collection, each with its primary photo URI, newest first. */
+export function listPlants(db: Database): PlantListItem[] {
+  return plantListQuery(db).all();
 }
 
 /** One plant with its care profile and photos, or `null` if it doesn't exist. */
 export function getPlantDetail(db: Database, plantId: string): PlantDetail | null {
-  const plant = db.select().from(plants).where(eq(plants.id, plantId)).get();
+  const plant = plantRowQuery(db, plantId).get();
   if (!plant) return null;
 
-  const careProfile =
-    db.select().from(careProfiles).where(eq(careProfiles.plantId, plantId)).get() ?? null;
-  const plantPhotos = db
-    .select()
-    .from(photos)
-    .where(eq(photos.plantId, plantId))
-    .orderBy(desc(photos.createdAt))
-    .all();
+  const careProfile = careProfileQuery(db, plantId).get() ?? null;
+  const plantPhotos = plantPhotosQuery(db, plantId).all();
 
   return { plant, careProfile, photos: plantPhotos };
 }
