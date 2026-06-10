@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-redeclare -- Zod idiom: each schema's value and its inferred type intentionally share a name. */
 /**
  * The identification response shape, validated again on the app side — the
  * Worker output is untrusted network input (defence in depth, ADR-006). Kept in
