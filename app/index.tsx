@@ -19,7 +19,7 @@ export default function PlantListScreen() {
         options={{
           title: 'Your plants',
           headerRight: () => (
-            <Link href="/plant/new" accessibilityLabel="Add plant">
+            <Link href="/plant/identify" accessibilityLabel="Add plant">
               <AppText variant="bodyStrong" tone="brand">
                 Add
               </AppText>
@@ -40,7 +40,7 @@ export default function PlantListScreen() {
           <StateMessage
             title="No plants yet"
             body="Add your first plant and its care will live here."
-            action={<Button label="Add plant" onPress={() => router.push('/plant/new')} />}
+            action={<Button label="Add plant" onPress={() => router.push('/plant/identify')} />}
           />
         </Screen>
       ) : (

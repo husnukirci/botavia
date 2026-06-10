@@ -1,0 +1,22 @@
+{
+  // Botavia identification proxy. Deployed separately from the app.
+  // The Claude API key is NOT here — set it as a secret:
+  //   npx wrangler secret put ANTHROPIC_API_KEY
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "botavia-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-09-01",
+  // The Anthropic SDK relies on Node built-ins; enable the compat shim.
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": {
+    // Non-secret config. Override per-environment as needed.
+    "CLAUDE_MODEL": "claude-opus-4-8",
+    "DAILY_LIMIT_PER_DEVICE": "10",
+    "DEFAULT_LANGUAGE": "English",
+  },
+  // Per-device daily counters live here (ephemeral, auto-expiring — see ADR-014).
+  // Create the namespace and paste its id:
+  //   npx wrangler kv namespace create RATE_LIMIT
+  "kv_namespaces": [{ "binding": "RATE_LIMIT", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }],
+}

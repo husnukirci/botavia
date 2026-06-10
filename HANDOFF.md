@@ -6,6 +6,95 @@ reason), and the exact first action for the next phase. The next session reads
 
 ---
 
+## Phase 2 — AI identification (2026-06-10)
+
+**Status:** complete. Tagged `phase-2`.
+
+### What shipped
+
+The signature feature: photo → species suggestion + care preview →
+confirm/edit/reject, every path converging on a saved or manually-entered plant.
+
+- **Cloudflare Worker** (`/worker`, separate deploy): the only thing that calls
+  Claude. `POST /identify` validates input, enforces a per-device daily rate
+  limit (KV), sends the photo to Claude vision (model env-configurable, default
+  `claude-opus-4-8`), and returns Zod-validated candidates + care profile. The
+  API key lives solely in the Worker secret (invariant #2). README has the deploy
+  runbook; CI typechecks it as a separate job.
+- **`IdentificationProvider` interface** (invariant #5) with `ClaudeWorkerProvider`
+  (resize → base64 → POST, errors normalized to typed outcomes) and `MockProvider`
+  (drives tests and the dev flow with no Worker deployed). The app re-validates
+  the Worker response with its own Zod schema (ADR-006).
+- **Identification flow** (`app/plant/identify.tsx`): capture/pick → cancellable
+  Analyzing → suggestion (top candidate + up to 2 alternates with confidence +
+  care preview; low-confidence leads with softer copy, ADR-005). Apply / Apply &
+  edit / Not my plant; every degraded path (not_plant / offline / error /
+  rate_limited / canceled) falls through to manual entry with the photo kept
+  (invariants #3, #4). The Add action now starts here; manual stays one tap away.
+- **Zustand** `plant-draft` store: one-shot identify → manual-form handoff
+  (UI/session state only; SQLite stays canonical, invariant #1).
+
+**Gate:** typecheck · lint · format · test all green (30 tests; worker typechecks
+in its own CI job). Verified on the iOS simulator: app boots with the new native
+modules, the list and the new identify screen render.
+
+### Key files
+
+- `worker/`: `src/index.ts` (handler + KV rate limit), `src/identify.ts` (Claude
+  call), `src/schema.ts`, `wrangler.jsonc`, `README.md`.
+- `src/identification/`: `types.ts`, `schema.ts`, `outcome.ts`, `to-plant.ts`,
+  `claude-worker-provider.ts`, `mock-provider.ts`, `provider.ts`, `device-id.ts`,
+  `config.ts`, `suggestion-view.tsx`.
+- `src/stores/plant-draft.ts`; `app/plant/identify.tsx`; `app/plant/new.tsx`
+  (consumes the draft).
+
+### Going live (owner action)
+
+Identification uses the mock until a Worker is deployed. To enable the real one:
+deploy `worker/` (see its README — `wrangler kv namespace create`, `wrangler
+secret put ANTHROPIC_API_KEY`, `npm run deploy`), then set
+`EXPO_PUBLIC_IDENTIFY_URL=<worker-url>/identify` for the app build. The key is
+never in the app or repo.
+
+### Deviations / decisions
+
+1. **ADR-014** — per-device daily rate limit needs a counter, so the Worker keeps
+   ephemeral counters in Workers KV; refines ADR-004's "stores nothing" to "no
+   domain/user data." Free tier, so invariant #6 holds.
+2. **Prompt-for-JSON + Zod** instead of structured-output helpers — this env's
+   `@anthropic-ai/sdk@0.69` predates `messages.parse` / `zodOutputFormat`. Output
+   is schema-validated at the boundary; swap to `output_config.format` when the
+   SDK gains it.
+3. New deps: `zustand` (draft handoff), `expo-image-manipulator` (resize before
+   upload), `zod` (response validation, both app and worker).
+4. **RNTL 14 + jest-expo limit:** only the first async `render` per test commits
+   (overlapping `act`). Degraded-path screen renders are covered at the logic
+   level (`outcome.test.ts`); the suggestion view has one render smoke test. Worth
+   solving before Phase 4's heavier screen tests.
+
+### Dev note (on-device testing)
+
+`fix(db): generate ids without assuming a global crypto` — Expo Go's Hermes has
+no `globalThis.crypto`, so `newId()` threw the first time an id was generated
+on-device. Latent since Phase 1 (only ever verified by seeding the DB directly).
+
+Editing source while testing on the simulator triggers Fast Refresh, which
+reloads the native expo-sqlite context under live screens and surfaces
+`AppContextLost: The app context has been lost` (in Drizzle's `useLiveQuery`
+cleanup), resetting app state mid-flow. It's a dev-only hot-reload artifact, not
+a runtime bug — but it makes manual testing confusing. **Make edits, then hand a
+clean reload to test against; don't hot-reload under an active session.**
+
+### Exact first action for Phase 3
+
+Build the scheduling engine's pure core first: `npx expo install expo-notifications`,
+then create `src/scheduling/` with the next-due math and the windowing/cap logic
+(≤ 64 pending iOS notifications), separated from notification I/O, with unit tests
+simulating many plants (invariant #7). Start a fresh session; read `PLAN.md §6
+Phase 3`, `CLAUDE.md`, and this entry.
+
+---
+
 ## Phase 1 — Data foundation & manual plant CRUD (2026-06-10)
 
 **Status:** complete. Tagged `phase-1`.
