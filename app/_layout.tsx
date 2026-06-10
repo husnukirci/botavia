@@ -1,22 +1,79 @@
+import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { color } from '@/theme/tokens';
+import { db } from '@/db/client';
+import { color, space, typography } from '@/theme/tokens';
+
+import migrations from '../drizzle/migrations';
+
+const screenOptions = {
+  headerShadowVisible: false,
+  headerStyle: { backgroundColor: color.background },
+  headerTintColor: color.text,
+  headerTitleStyle: { color: color.text },
+  contentStyle: { backgroundColor: color.background },
+} as const;
 
 export default function RootLayout() {
+  // Apply pending migrations before any screen reads the database.
+  const { success, error } = useMigrations(db, migrations);
+
+  if (error) {
+    return (
+      <Centered>
+        <Text style={styles.title}>Botavia can&apos;t open your collection</Text>
+        <Text style={styles.body}>
+          The plant database didn&apos;t finish setting up. Reopen the app to try again.
+        </Text>
+      </Centered>
+    );
+  }
+
+  if (!success) {
+    return (
+      <Centered>
+        <ActivityIndicator color={color.brand} />
+        <Text style={styles.body}>Setting up your collection…</Text>
+      </Centered>
+    );
+  }
+
   return (
     <>
       <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: color.background },
-          headerTintColor: color.text,
-          contentStyle: { backgroundColor: color.background },
-        }}
-      >
-        <Stack.Screen name="index" options={{ title: 'Botavia' }} />
-      </Stack>
+      <Stack screenOptions={screenOptions} />
     </>
   );
 }
+
+function Centered({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <StatusBar style="dark" />
+      <View style={styles.centered}>{children}</View>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.md,
+    padding: space.xl,
+    backgroundColor: color.background,
+  },
+  title: {
+    ...typography.heading,
+    color: color.text,
+    textAlign: 'center',
+  },
+  body: {
+    ...typography.body,
+    color: color.textMuted,
+    textAlign: 'center',
+  },
+});
