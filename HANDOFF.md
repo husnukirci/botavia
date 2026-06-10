@@ -51,9 +51,9 @@ confirming it boots to the placeholder in Expo Go.
    scaffolds SDK 56 and no longer produces SDK 53 cleanly. Per the session rule
    "follow reality, choose the current stable equivalent, record the deviation."
    New Architecture is default-on in SDK 56, so invariant intent is preserved.
-   This does not touch any architecture invariant. If a strict SDK-53 pin is ever
-   required, that needs its own ADR; otherwise treat ADR-001 as "Expo managed,
-   current stable SDK" in spirit.
+   This does not touch any architecture invariant. Recorded as **ADR-013**,
+   which supersedes the SDK/RN version pin in ADR-001; read `PLAN.md §3`
+   versions as "Expo managed, current stable SDK, New Architecture on."
 2. **`.npmrc` with `legacy-peer-deps=true`.** The SDK 56 + React 19 dependency
    tree has strict peer ranges that npm 10 cannot satisfy otherwise (a transitive
    `react-dom@19.2.7` wants `react@19.2.7` while Expo pins `react@19.2.3`). This

@@ -8,7 +8,9 @@ immutable; to change a decision, add a new ADR that supersedes it.
 
 ## ADR-001 — Expo (managed-ish) with React Native and the New Architecture
 
-**Status:** Accepted
+**Status:** Accepted. The specific SDK/RN version pin is superseded by ADR-013;
+the rest (Expo managed workflow, New Architecture, Expo Modules, EAS, config
+plugins over ejecting) stands.
 
 **Context.** Botavia targets iOS first but should stay Android-ready, must ship
 to stores, and is built solo. It also needs at least one real native module.
@@ -218,3 +220,33 @@ data and a plain async call (through the provider) for identification.
 **Consequences.** Fewer moving parts, smaller bundle, no cache layer to reason
 about for data that already lives locally. Revisit only if/when remote synced
 state (ADR-008 successor) is introduced.
+
+---
+
+## ADR-013 — Build on the current stable Expo SDK, not a fixed version pin
+
+**Status:** Accepted. Supersedes the SDK/RN version pin in ADR-001.
+
+**Context.** ADR-001 and `PLAN.md §3` lock Expo SDK 53 / React Native 0.79 /
+React 19. By the time Phase 0 was scaffolded (mid-2026) SDK 53 was a year old and
+the standard tooling (`create-expo-app@latest`) no longer produces it cleanly; it
+resolves to SDK 56 (RN 0.85, React 19). `CLAUDE.md §8` directs us to follow
+reality when it contradicts the plan, and to record a structural deviation as an
+ADR.
+
+**Decision.** Pin to the **current stable Expo SDK at scaffold time** rather than
+a fixed historical version. Phase 0 builds on **SDK 56**. The managed-workflow
+choices from ADR-001 are unchanged. Track the SDK with Expo's own upgrade
+guidance; a major SDK bump after launch is a deliberate, tested step, not an
+automatic one.
+
+**Consequences.** We get current libraries, security fixes, and supported
+tooling, and avoid fighting the installer to recreate an old SDK. New
+Architecture remains default-on, so no architecture invariant moves. Cost: the
+exact version numbers in `PLAN.md §3` are now indicative, not literal — read them
+as "Expo managed, current stable SDK, New Architecture on." Pinning a specific
+SDK would itself now require a superseding ADR. Knock-on version choices that
+follow from SDK 56 (Jest on the 29 line that `jest-expo` targets, ESLint 9 for
+`eslint-config-expo` compatibility, and an `.npmrc` `legacy-peer-deps` for the
+React 19 peer tree) are implementation details recorded in the Phase 0
+`HANDOFF.md`, not separate decisions.
