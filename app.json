@@ -10,7 +10,10 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.botavia.app"
+      "bundleIdentifier": "com.botavia.app",
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.com.botavia.app"]
+      }
     },
     "android": {
       "package": "com.botavia.app",
