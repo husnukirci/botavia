@@ -9,6 +9,7 @@
 import { desc, eq, sql } from 'drizzle-orm';
 
 import { newId } from '@/db/ids';
+import { deriveSchedule } from '@/db/queries/watering';
 import { careProfiles, photos, plants } from '@/db/schema';
 import type { CareProfile, Photo, Plant } from '@/db/schema';
 import type { Database } from '@/db/types';
@@ -64,6 +65,7 @@ export function createPlant(db: Database, input: PlantInput): string {
       .values({ id: newId(), plantId, ...input.care, source: 'manual' })
       .run();
   });
+  deriveSchedule(db, plantId);
   return plantId;
 }
 
@@ -80,6 +82,7 @@ export function updatePlant(db: Database, plantId: string, input: PlantInput): v
       .where(eq(careProfiles.plantId, plantId))
       .run();
   });
+  deriveSchedule(db, plantId, now);
 }
 
 /**
