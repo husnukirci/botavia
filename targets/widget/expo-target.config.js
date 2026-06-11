@@ -15,6 +15,11 @@ module.exports = {
   name: 'BotaviaWidgets',
   displayName: 'Botavia',
   deploymentTarget: '17.0',
+  entitlements: {
+    // Same App Group as the app target (app.json ios.entitlements) — the
+    // snapshot handoff depends on both sides sharing it.
+    'com.apple.security.application-groups': ['group.com.botavia.app'],
+  },
   colors: {
     // System conventions: widget background + tint.
     $widgetBackground: { color: '#F5F2EA', darkColor: '#20231F' }, // paper
