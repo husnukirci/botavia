@@ -8,6 +8,7 @@ import { Screen } from '@/components/screen';
 import { StateMessage } from '@/components/state-message';
 import { db } from '@/db/client';
 import { deletePlant, type PlantDetail } from '@/db/queries/plants';
+import { hapticWarning } from '@/lib/haptics';
 import { deletePhotoFiles } from '@/plants/photos';
 import { usePlantDetail } from '@/plants/use-plants';
 import { daysUntilDue, dueStatus } from '@/scheduling/engine';
@@ -20,6 +21,7 @@ export default function PlantDetailScreen() {
   const state = usePlantDetail(id);
 
   const confirmDelete = () => {
+    hapticWarning();
     Alert.alert('Remove this plant?', 'Its care profile and photos will be removed too.', [
       { text: 'Keep', style: 'cancel' },
       {

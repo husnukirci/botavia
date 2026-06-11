@@ -13,6 +13,7 @@ import {
   wateringHistoryQuery,
 } from '@/db/queries/watering';
 import type { Schedule, WateringEvent } from '@/db/schema';
+import { hapticSuccess } from '@/lib/haptics';
 import { dueStatus } from '@/scheduling/engine';
 import { rescheduleAll } from '@/scheduling/notifications';
 
@@ -56,5 +57,6 @@ export function useWateringHistory(plantId: string): WateringEvent[] {
 /** Log a watering and refresh the scheduled reminders. */
 export function markWatered(plantId: string): void {
   logWatering(db, plantId);
+  hapticSuccess();
   void rescheduleAll();
 }

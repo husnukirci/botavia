@@ -40,6 +40,7 @@ export function WaterTodaySection({ items, onWatered, onOpen }: WaterTodaySectio
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Mark ${item.displayName} watered`}
+            hitSlop={8}
             onPress={() => onWatered(item.plantId)}
             style={({ pressed }) => [styles.watered, pressed && styles.pressed]}
           >
