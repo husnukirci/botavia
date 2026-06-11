@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
 
 import { db } from '@/db/client';
+import { usePreferences } from '@/preferences/store';
 import { rescheduleAll } from '@/scheduling/notifications';
 import { color, space, typography } from '@/theme/tokens';
 
@@ -21,6 +22,13 @@ const screenOptions = {
 export default function RootLayout() {
   // Apply pending migrations before any screen reads the database.
   const { success, error } = useMigrations(db, migrations);
+
+  // Load persisted preferences (onboarding flag) once at startup.
+  const hydrated = usePreferences((s) => s.hydrated);
+  const hydrate = usePreferences((s) => s.hydrate);
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
 
   // Refresh watering reminders once the DB is ready and on every app foreground
   // (ADR-007 windowing: reminders are scheduled ahead and rebuilt on resume).
@@ -44,7 +52,7 @@ export default function RootLayout() {
     );
   }
 
-  if (!success) {
+  if (!success || !hydrated) {
     return (
       <Centered>
         <ActivityIndicator color={color.brand} />
