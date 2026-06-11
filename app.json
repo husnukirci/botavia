@@ -41,7 +41,8 @@
           "cameraPermission": "Botavia uses the camera so you can photograph your plant."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true

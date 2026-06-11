@@ -23,8 +23,17 @@ describe('buildWidgetSnapshot', () => {
     );
 
     expect(snapshot.plants.map((p) => p.id)).toEqual(['p-overdue', 'p-today']);
-    expect(snapshot.plants[0]).toEqual({ id: 'p-overdue', name: 'Fern', daysUntilDue: -3 });
     expect(snapshot.dueCount).toBe(2);
+  });
+
+  it('carries each plant’s due date so the widget can re-derive "today" after midnight', () => {
+    const snapshot = buildWidgetSnapshot([plant('p-overdue', 'Fern', -3)], now);
+
+    expect(snapshot.plants[0]).toEqual({
+      id: 'p-overdue',
+      name: 'Fern',
+      nextDueAt: new Date(2026, 5, 8, 9, 0, 0).toISOString(),
+    });
   });
 
   it('breaks due-date ties by name', () => {

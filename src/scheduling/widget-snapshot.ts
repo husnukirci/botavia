@@ -18,8 +18,8 @@ export interface WidgetScheduleInput {
 export interface WidgetPlant {
   id: string;
   name: string;
-  /** Whole days until due; negative when overdue. */
-  daysUntilDue: number;
+  /** ISO due date — the widget re-derives "today"/"overdue" at render time. */
+  nextDueAt: string;
 }
 
 /** Decoded by the widget's Swift `TimelineProvider` — keep field names in sync. */
@@ -32,11 +32,8 @@ export interface WidgetSnapshot {
   nextUpcomingAt: string | null;
 }
 
-export function buildWidgetSnapshot(
-  schedules: WidgetScheduleInput[],
-  now: Date,
-): WidgetSnapshot {
-  const due: WidgetPlant[] = [];
+export function buildWidgetSnapshot(schedules: WidgetScheduleInput[], now: Date): WidgetSnapshot {
+  const due: { plant: WidgetPlant; daysUntilDue: number }[] = [];
   let nextUpcomingMs: number | null = null;
 
   for (const schedule of schedules) {
@@ -45,19 +42,22 @@ export function buildWidgetSnapshot(
       if (nextUpcomingMs === null || dueMs < nextUpcomingMs) nextUpcomingMs = dueMs;
     } else {
       due.push({
-        id: schedule.plantId,
-        name: schedule.displayName,
+        plant: {
+          id: schedule.plantId,
+          name: schedule.displayName,
+          nextDueAt: schedule.nextDueAt.toISOString(),
+        },
         daysUntilDue: daysUntilDue(schedule.nextDueAt, now),
       });
     }
   }
 
-  due.sort((a, b) => a.daysUntilDue - b.daysUntilDue || a.name.localeCompare(b.name));
+  due.sort((a, b) => a.daysUntilDue - b.daysUntilDue || a.plant.name.localeCompare(b.plant.name));
 
   return {
     generatedAt: now.toISOString(),
     dueCount: due.length,
-    plants: due.slice(0, MAX_WIDGET_PLANTS),
+    plants: due.slice(0, MAX_WIDGET_PLANTS).map((d) => d.plant),
     nextUpcomingAt: nextUpcomingMs === null ? null : new Date(nextUpcomingMs).toISOString(),
   };
 }
