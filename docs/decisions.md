@@ -278,3 +278,32 @@ stateless with respect to everything that matters: it can be redeployed or scale
 freely, and losing the KV namespace only resets quotas. Considered and rejected:
 the native binding (can't do daily windows) and a Durable Object (heavier, and
 its consistency guarantees aren't needed for a soft cap).
+---
+
+## ADR-015 — Widget extension target via `@bacons/apple-targets` (extends ADR-010)
+
+**Status:** Accepted. Extends ADR-010.
+
+**Context.** ADR-010 commits to an iOS "plants due today" widget built with
+Expo Modules in Swift. An Expo Module covers the *app* target only; a
+home-screen widget additionally needs a **WidgetKit extension target** in the
+Xcode project, and under CNG something must create that target on every
+prebuild. Hand-writing that config plugin means ~300+ lines of fragile
+pbxproj-mutation code we would own across SDK upgrades — the plugin, not the
+widget, would become the riskiest code in the repo. Invariant #6 (no avoidable
+dependencies) demands the trade-off be weighed explicitly.
+
+**Decision.** Use `@bacons/apple-targets` (the de-facto standard config plugin
+for declaring Apple extension targets under prebuild) to generate the widget
+extension target from a declarative `targets/widget/` folder. We still write
+all the Swift ourselves: the WidgetKit/SwiftUI widget in the target, and a
+local Expo Module that shares due-today data through an App Group — that
+module remains the ADR-010 native-bridge showcase.
+
+**Consequences.** The managed workflow survives (`ios/` stays generated,
+invariant from ADR-001); the dependency is dev-time only, free, and replaces a
+large maintenance liability rather than 30 lines of code. Testing moves from
+Expo Go to a local development build (`npx expo run:ios`) because Expo Go
+cannot host app extensions — a one-time workflow change, recorded in
+`HANDOFF.md`. Considered and rejected: a hand-written config plugin (we'd own
+the fragile part) and deferring the widget (fails the Phase 4 exit criteria).
