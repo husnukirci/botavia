@@ -37,7 +37,8 @@
           "photosPermission": "Botavia uses your photos so you can add a picture of your plant.",
           "cameraPermission": "Botavia uses the camera so you can photograph your plant."
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true

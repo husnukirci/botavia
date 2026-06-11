@@ -1,9 +1,11 @@
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
 
 import { db } from '@/db/client';
+import { rescheduleAll } from '@/scheduling/notifications';
 import { color, space, typography } from '@/theme/tokens';
 
 import migrations from '../drizzle/migrations';
@@ -19,6 +21,17 @@ const screenOptions = {
 export default function RootLayout() {
   // Apply pending migrations before any screen reads the database.
   const { success, error } = useMigrations(db, migrations);
+
+  // Refresh watering reminders once the DB is ready and on every app foreground
+  // (ADR-007 windowing: reminders are scheduled ahead and rebuilt on resume).
+  useEffect(() => {
+    if (!success) return;
+    void rescheduleAll();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void rescheduleAll();
+    });
+    return () => subscription.remove();
+  }, [success]);
 
   if (error) {
     return (

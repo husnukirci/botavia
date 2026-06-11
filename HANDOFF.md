@@ -6,6 +6,70 @@ reason), and the exact first action for the next phase. The next session reads
 
 ---
 
+## Phase 3 — Watering engine & reminders (2026-06-11)
+
+**Status:** complete. Tagged `phase-3`.
+
+### What shipped
+
+Botavia now tells you what to water today and reminds you, respecting the iOS
+64-pending-notification cap (invariant #7). All local, offline-first (ADR-007).
+
+- **Pure scheduling core** (`src/scheduling/engine.ts`): `nextDueFrom`,
+  `dueStatus`/`daysUntilDue`, and `planNotifications` — windows the next N days
+  across all plants, merges occurrences soonest-first, and truncates to 64. No
+  I/O. 8 tests including a 100-plants cap simulation.
+- **Schedule + watering queries** (`src/db/queries/watering.ts`): `deriveSchedule`
+  (from the care profile's frequency; wired into create/edit), `logWatering`
+  (records + advances next-due), `listActiveSchedules`, `getSchedule`,
+  `listWateringHistory`. `db`-injected, 7 tests.
+- **Notification I/O** (`src/scheduling/notifications.ts`): the only
+  expo-notifications caller. Permission request/state, and `rescheduleAll` —
+  cancels then schedules the planner's capped list. Root layout reschedules on
+  DB-ready and every app foreground.
+- **UI**: home "Water today" section (overdue/today, one-tap Watered) + a
+  reminder-permission banner with a graceful "enable in Settings" state; detail
+  shows next-due status, a Watered action (advances schedule + reschedules), and
+  last-watered history. Reactive via `useLiveQuery` hooks.
+
+**Gate:** typecheck · lint · format · test green (47 tests). Verified on the iOS
+simulator: home due-today surface, detail watering status + history, and the
+permission banner all render against live data.
+
+### Key files
+
+- `src/scheduling/`: `engine.ts`, `notifications.ts`, `use-watering.ts`,
+  `notification-banner.tsx`, `water-today-section.tsx`.
+- `src/db/queries/watering.ts`; `app/index.tsx`, `app/plant/[id].tsx`,
+  `app/_layout.tsx`.
+
+### Deviations / notes
+
+1. **Schedules are derived on create/edit, not backfilled.** Plants created
+   before Phase 3 (e.g. the seeded demo plants) have no schedule until edited —
+   `deriveSchedule` didn't exist when they were made. New plants get one
+   automatically. A one-time startup backfill (`deriveSchedule` for plants with a
+   frequency but no schedule) is an easy follow-up if pre-Phase-3 data matters; in
+   the real timeline Phase 3 ships before users have data.
+2. **Notification firing isn't automatable here** — it needs a permission grant
+   (a tap) and a wall-clock wait. The cap/windowing is proven by unit tests and
+   the scheduling I/O is wired; to confirm a real notification, tap "Turn on
+   reminders" and set a short interval. Local notifications work in Expo Go;
+   remote push does not (we use none — ADR-007).
+3. **Overdue plants** surface in-app ("Water today"/"Overdue by N") rather than
+   firing a past-dated notification (you can't schedule one in the past); the
+   planner advances them to their next future occurrence.
+
+### Exact first action for Phase 4
+
+Begin polish/onboarding/native-widget (`PLAN.md §6` Phase 4, SHOULD). Suggested
+first step: first-run onboarding + a settings screen, then the iOS home-screen
+widget ("plants due today") as an Expo Module in Swift (ADR-010) — the deliberate
+native-module showcase. Start a fresh session; read `PLAN.md §6 Phase 4`,
+`CLAUDE.md`, and this entry.
+
+---
+
 ## Phase 2 — AI identification (2026-06-10)
 
 **Status:** complete. Tagged `phase-2`.

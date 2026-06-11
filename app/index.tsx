@@ -7,11 +7,15 @@ import { PlantThumb } from '@/components/plant-thumb';
 import { Screen } from '@/components/screen';
 import { StateMessage } from '@/components/state-message';
 import { usePlantList } from '@/plants/use-plants';
+import { NotificationBanner } from '@/scheduling/notification-banner';
+import { markWatered, useDueToday } from '@/scheduling/use-watering';
+import { WaterTodaySection } from '@/scheduling/water-today-section';
 import { color, radius, space } from '@/theme/tokens';
 
 export default function PlantListScreen() {
   const router = useRouter();
   const list = usePlantList();
+  const due = useDueToday();
 
   return (
     <>
@@ -49,6 +53,21 @@ export default function PlantListScreen() {
           contentContainerStyle={styles.listContent}
           data={list.items}
           keyExtractor={(item) => item.id}
+          ListHeaderComponent={
+            <View>
+              <NotificationBanner />
+              <WaterTodaySection
+                items={due}
+                onWatered={markWatered}
+                onOpen={(id) => router.push(`/plant/${id}`)}
+              />
+              {due.length > 0 ? (
+                <AppText variant="heading" style={styles.collectionHeading}>
+                  Collection
+                </AppText>
+              ) : null}
+            </View>
+          }
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           renderItem={({ item }) => (
             <Pressable
@@ -80,6 +99,9 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: space.xl,
+  },
+  collectionHeading: {
+    marginBottom: space.md,
   },
   separator: {
     height: space.md,
