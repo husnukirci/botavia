@@ -10,6 +10,8 @@ import { db } from '@/db/client';
 import { deletePlant, type PlantDetail } from '@/db/queries/plants';
 import { deletePhotoFiles } from '@/plants/photos';
 import { usePlantDetail } from '@/plants/use-plants';
+import { daysUntilDue, dueStatus } from '@/scheduling/engine';
+import { markWatered, useSchedule, useWateringHistory } from '@/scheduling/use-watering';
 import { color, radius, space } from '@/theme/tokens';
 
 export default function PlantDetailScreen() {
@@ -91,6 +93,8 @@ export default function PlantDetailScreen() {
             ) : null}
           </View>
 
+          <WateringSection plantId={plant.id} />
+
           <CareProfile careProfile={careProfile} />
 
           <Button
@@ -102,6 +106,47 @@ export default function PlantDetailScreen() {
         </View>
       </Screen>
     </>
+  );
+}
+
+function formatDate(date: Date): string {
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function WateringSection({ plantId }: { plantId: string }) {
+  const schedule = useSchedule(plantId);
+  const history = useWateringHistory(plantId);
+  const now = new Date();
+
+  let statusText = 'No watering schedule yet';
+  if (schedule?.active && schedule.nextDueAt && schedule.intervalDays) {
+    const days = daysUntilDue(schedule.nextDueAt, now);
+    const status = dueStatus(schedule.nextDueAt, now);
+    if (status === 'today') statusText = 'Water today';
+    else if (status === 'overdue') {
+      const n = Math.abs(days);
+      statusText = `Overdue by ${n} ${n === 1 ? 'day' : 'days'}`;
+    } else statusText = `Next water in ${days} ${days === 1 ? 'day' : 'days'}`;
+  }
+
+  return (
+    <View style={styles.watering}>
+      <View style={styles.wateringRow}>
+        <View style={styles.wateringStatus}>
+          <AppText variant="label" tone="faint">
+            WATERING
+          </AppText>
+          <AppText variant="body">{statusText}</AppText>
+        </View>
+        <Button label="Watered" onPress={() => markWatered(plantId)} />
+      </View>
+      {history.length > 0 ? (
+        <AppText variant="bodySmall" tone="muted">
+          Last watered {formatDate(history[0]!.wateredAt)}
+          {history.length > 1 ? ` · ${history.length} times logged` : ''}
+        </AppText>
+      ) : null}
+    </View>
   );
 }
 
@@ -164,6 +209,24 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceSunken,
   },
   header: {
+    gap: space.xs,
+  },
+  watering: {
+    gap: space.sm,
+    padding: space.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: color.border,
+    backgroundColor: color.surface,
+  },
+  wateringRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.md,
+  },
+  wateringStatus: {
+    flex: 1,
     gap: space.xs,
   },
   care: {

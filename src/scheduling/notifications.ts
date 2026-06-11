@@ -27,6 +27,15 @@ export async function getNotificationPermission(): Promise<boolean> {
   return status === 'granted';
 }
 
+/** Granted state plus whether the OS will still show a prompt (iOS asks once). */
+export async function getNotificationPermissionState(): Promise<{
+  granted: boolean;
+  canAskAgain: boolean;
+}> {
+  const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+  return { granted: status === 'granted', canAskAgain };
+}
+
 export async function requestNotificationPermission(): Promise<boolean> {
   const { status } = await Notifications.requestPermissionsAsync();
   return status === 'granted';
