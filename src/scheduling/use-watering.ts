@@ -16,6 +16,7 @@ import type { Schedule, WateringEvent } from '@/db/schema';
 import { hapticSuccess } from '@/lib/haptics';
 import { dueStatus } from '@/scheduling/engine';
 import { rescheduleAll } from '@/scheduling/notifications';
+import { refreshWidget } from '@/scheduling/widget-bridge';
 
 export interface DueTodayItem {
   plantId: string;
@@ -54,9 +55,10 @@ export function useWateringHistory(plantId: string): WateringEvent[] {
   return data;
 }
 
-/** Log a watering and refresh the scheduled reminders. */
+/** Log a watering, refresh the scheduled reminders, and update the widget. */
 export function markWatered(plantId: string): void {
   logWatering(db, plantId);
   hapticSuccess();
   void rescheduleAll();
+  refreshWidget();
 }

@@ -7,6 +7,7 @@ import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-nativ
 import { db } from '@/db/client';
 import { usePreferences } from '@/preferences/store';
 import { rescheduleAll } from '@/scheduling/notifications';
+import { refreshWidget } from '@/scheduling/widget-bridge';
 import { color, space, typography } from '@/theme/tokens';
 
 import migrations from '../drizzle/migrations';
@@ -30,13 +31,18 @@ export default function RootLayout() {
     void hydrate();
   }, [hydrate]);
 
-  // Refresh watering reminders once the DB is ready and on every app foreground
-  // (ADR-007 windowing: reminders are scheduled ahead and rebuilt on resume).
+  // Refresh watering reminders and the home-screen widget once the DB is ready
+  // and on every app foreground (ADR-007 windowing: reminders are scheduled
+  // ahead and rebuilt on resume).
   useEffect(() => {
     if (!success) return;
     void rescheduleAll();
+    refreshWidget();
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void rescheduleAll();
+      if (state === 'active') {
+        void rescheduleAll();
+        refreshWidget();
+      }
     });
     return () => subscription.remove();
   }, [success]);
