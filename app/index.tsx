@@ -30,6 +30,13 @@ export default function PlantListScreen() {
       <Stack.Screen
         options={{
           title: 'Your plants',
+          headerLeft: () => (
+            <Link href="/settings" accessibilityLabel="Settings">
+              <AppText variant="bodyStrong" tone="brand">
+                Settings
+              </AppText>
+            </Link>
+          ),
           headerRight: () => (
             <Link href="/plant/identify" accessibilityLabel="Add plant">
               <AppText variant="bodyStrong" tone="brand">
