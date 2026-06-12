@@ -1,6 +1,36 @@
 import SwiftUI
 import WidgetKit
 
+// MARK: - Palette
+
+/// Token colors, programmatic because the extension target's asset catalog
+/// does not reliably compile under the synchronized-folder setup. Hex values
+/// mirror `src/theme/tokens.ts`; dark variants are provisional until the app's
+/// dark theme lands — sync both when it does.
+private func adaptive(light: UInt32, dark: UInt32) -> Color {
+  func uiColor(_ hex: UInt32) -> UIColor {
+    UIColor(
+      red: CGFloat((hex >> 16) & 0xFF) / 255,
+      green: CGFloat((hex >> 8) & 0xFF) / 255,
+      blue: CGFloat(hex & 0xFF) / 255,
+      alpha: 1
+    )
+  }
+  return Color(
+    UIColor { traits in
+      traits.userInterfaceStyle == .dark ? uiColor(dark) : uiColor(light)
+    })
+}
+
+enum Palette {
+  static let paper = adaptive(light: 0xF5F2EA, dark: 0x20231F)
+  static let ink = adaptive(light: 0x2B312A, dark: 0xECEDE8)
+  static let inkMuted = adaptive(light: 0x6E7268, dark: 0xA9ACA1)
+  static let canopy = adaptive(light: 0x3F6B4E, dark: 0x8FB596)
+  static let amber = adaptive(light: 0xC18A3E, dark: 0xD8A75F)  // due today
+  static let brick = adaptive(light: 0xA24B3C, dark: 0xC97A68)  // overdue
+}
+
 // MARK: - Shared contract
 
 /// Where the app and the widget meet. The Expo Module in
@@ -108,9 +138,9 @@ private func dueLabel(for plant: SnapshotPlant, now: Date) -> (text: String, col
   let days = daysUntil(plant.nextDueAt, from: now)
   if days < 0 {
     let unit = days == -1 ? "day" : "days"
-    return ("\(-days) \(unit) over", Color("brick"))
+    return ("\(-days) \(unit) over", Palette.brick)
   }
-  return ("Today", Color("amber"))
+  return ("Today", Palette.amber)
 }
 
 private func nextUpcomingText(_ date: Date, now: Date) -> String {
@@ -127,11 +157,11 @@ struct WidgetHeader: View {
     HStack(spacing: 4) {
       Image(systemName: "drop.fill")
         .font(.caption2)
-        .foregroundStyle(Color("canopy"))
+        .foregroundStyle(Palette.canopy)
       Text("Water today")
         .font(.caption)
         .fontWeight(.medium)
-        .foregroundStyle(Color("inkMuted"))
+        .foregroundStyle(Palette.inkMuted)
       Spacer(minLength: 0)
     }
   }
@@ -146,14 +176,14 @@ struct AllWateredView: View {
       Spacer(minLength: 0)
       Image(systemName: "leaf.fill")
         .font(.title3)
-        .foregroundStyle(Color("canopy"))
+        .foregroundStyle(Palette.canopy)
       Text("All watered")
         .font(.headline)
-        .foregroundStyle(Color("ink"))
+        .foregroundStyle(Palette.ink)
       if let next = snapshot?.nextUpcomingAt {
         Text(nextUpcomingText(next, now: now))
           .font(.caption2)
-          .foregroundStyle(Color("inkMuted"))
+          .foregroundStyle(Palette.inkMuted)
       }
       Spacer(minLength: 0)
     }
@@ -171,15 +201,15 @@ struct SmallDueView: View {
       Spacer(minLength: 0)
       Text("\(snapshot.dueCount)")
         .font(.system(size: 34, weight: .bold, design: .rounded))
-        .foregroundStyle(Color("ink"))
+        .foregroundStyle(Palette.ink)
       Text(snapshot.dueCount == 1 ? "plant needs water" : "plants need water")
         .font(.caption2)
-        .foregroundStyle(Color("inkMuted"))
+        .foregroundStyle(Palette.inkMuted)
       if let first = snapshot.plants.first {
         Text(first.name)
           .font(.caption)
           .fontWeight(.medium)
-          .foregroundStyle(Color("canopy"))
+          .foregroundStyle(Palette.canopy)
           .lineLimit(1)
       }
     }
@@ -204,7 +234,7 @@ struct MediumDueView: View {
             Text(plant.name)
               .font(.footnote)
               .fontWeight(.medium)
-              .foregroundStyle(Color("ink"))
+              .foregroundStyle(Palette.ink)
               .lineLimit(1)
             Spacer(minLength: 8)
             let label = dueLabel(for: plant, now: now)
@@ -217,7 +247,7 @@ struct MediumDueView: View {
       if snapshot.dueCount > visiblePlants.count {
         Text("+\(snapshot.dueCount - visiblePlants.count) more")
           .font(.caption2)
-          .foregroundStyle(Color("inkMuted"))
+          .foregroundStyle(Palette.inkMuted)
       }
       Spacer(minLength: 0)
     }
@@ -254,7 +284,7 @@ struct DueTodayWidget: Widget {
     StaticConfiguration(kind: kind, provider: DueTodayProvider()) { entry in
       DueTodayView(entry: entry)
         .containerBackground(for: .widget) {
-          Color("$widgetBackground")
+          Palette.paper
         }
     }
     .configurationDisplayName("Water today")
