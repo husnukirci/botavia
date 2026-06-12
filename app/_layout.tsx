@@ -2,14 +2,7 @@ import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import {
-  ActivityIndicator,
-  AppState,
-  StyleSheet,
-  Text,
-  useColorScheme,
-  View,
-} from 'react-native';
+import { ActivityIndicator, AppState, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
 import { db } from '@/db/client';
 import { usePreferences } from '@/preferences/store';

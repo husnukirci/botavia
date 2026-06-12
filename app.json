@@ -42,7 +42,19 @@
         }
       ],
       "expo-notifications",
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#F5F2EA",
+          "dark": {
+            "backgroundColor": "#20231F"
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

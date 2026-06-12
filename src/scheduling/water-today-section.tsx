@@ -26,6 +26,10 @@ export function WaterTodaySection({ items, onWatered, onOpen }: WaterTodaySectio
         <View key={item.plantId} style={styles.card}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={`${item.displayName}, ${
+              item.status === 'overdue' ? 'overdue' : 'due today'
+            }`}
+            accessibilityHint="Opens the plant"
             onPress={() => onOpen(item.plantId)}
             style={styles.left}
           >
