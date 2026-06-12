@@ -1,10 +1,21 @@
-import { color, radius, space, tokens, typography } from './tokens';
+import { color, darkColor, lightColor, radius, space, tokens, typography } from './tokens';
+
+const HEX = /^#[0-9A-Fa-f]{6}$/;
 
 describe('design tokens', () => {
-  it('exposes the core semantic color roles', () => {
-    expect(color.background).toMatch(/^#[0-9A-Fa-f]{6}$/);
-    expect(color.text).toMatch(/^#[0-9A-Fa-f]{6}$/);
-    expect(color.brand).toMatch(/^#[0-9A-Fa-f]{6}$/);
+  it('defines every semantic role as a valid hex in both appearances', () => {
+    expect(Object.keys(darkColor).sort()).toEqual(Object.keys(lightColor).sort());
+    for (const [role, value] of Object.entries(lightColor)) {
+      expect(value).toMatch(HEX);
+      expect(darkColor[role as keyof typeof darkColor]).toMatch(HEX);
+    }
+  });
+
+  it('exposes an adaptive color for every semantic role', () => {
+    expect(Object.keys(color).sort()).toEqual(Object.keys(lightColor).sort());
+    expect(color.background).toBeDefined();
+    expect(color.text).toBeDefined();
+    expect(color.brand).toBeDefined();
   });
 
   it('uses a 4-point spacing scale that grows monotonically', () => {

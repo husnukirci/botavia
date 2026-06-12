@@ -2,25 +2,35 @@ import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  AppState,
+  StyleSheet,
+  Text,
+  useColorScheme,
+  View,
+} from 'react-native';
 
 import { db } from '@/db/client';
 import { usePreferences } from '@/preferences/store';
 import { rescheduleAll } from '@/scheduling/notifications';
 import { refreshWidget } from '@/scheduling/widget-bridge';
-import { color, space, typography } from '@/theme/tokens';
+import { color, darkColor, lightColor, space, typography } from '@/theme/tokens';
 
 import migrations from '../drizzle/migrations';
 
-const screenOptions = {
-  headerShadowVisible: false,
-  headerStyle: { backgroundColor: color.background },
-  headerTintColor: color.text,
-  headerTitleStyle: { color: color.text },
-  contentStyle: { backgroundColor: color.background },
-} as const;
-
 export default function RootLayout() {
+  // The native navigation header doesn't resolve DynamicColorIOS, so its
+  // colors are picked in JS; useColorScheme re-renders this layout on change.
+  const navColor = useColorScheme() === 'dark' ? darkColor : lightColor;
+  const screenOptions = {
+    headerShadowVisible: false,
+    headerStyle: { backgroundColor: navColor.background },
+    headerTintColor: navColor.text,
+    headerTitleStyle: { color: navColor.text },
+    contentStyle: { backgroundColor: navColor.background },
+  } as const;
+
   // Apply pending migrations before any screen reads the database.
   const { success, error } = useMigrations(db, migrations);
 
@@ -69,7 +79,7 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <Stack screenOptions={screenOptions} />
     </>
   );
@@ -78,7 +88,7 @@ export default function RootLayout() {
 function Centered({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <View style={styles.centered}>{children}</View>
     </>
   );

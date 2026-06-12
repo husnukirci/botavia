@@ -1,11 +1,11 @@
-import { Text, type TextProps } from 'react-native';
+import { Text, type ColorValue, type TextProps } from 'react-native';
 
 import { color, typography } from '@/theme/tokens';
 
 type Variant = keyof typeof typography;
 type Tone = 'default' | 'muted' | 'faint' | 'brand' | 'accent' | 'onBrand';
 
-const toneColor: Record<Tone, string> = {
+const toneColor: Record<Tone, ColorValue> = {
   default: color.text,
   muted: color.textMuted,
   faint: color.textFaint,
