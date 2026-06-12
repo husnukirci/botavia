@@ -5,6 +5,7 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
 import type { PlantInput } from '@/db/queries/plants';
+import { hapticLight } from '@/lib/haptics';
 import {
   isSubmittable,
   plantFormErrors,
@@ -40,7 +41,10 @@ export function PlantForm({
 
   const handleSubmit = () => {
     setAttempted(true);
-    if (isSubmittable(state)) onSubmit(toPlantInput(state), newPhotoUri);
+    if (isSubmittable(state)) {
+      hapticLight();
+      onSubmit(toPlantInput(state), newPhotoUri);
+    }
   };
 
   return (

@@ -5,74 +5,88 @@
  *
  * Direction: a field journal, not a dashboard. Warm paper grounds, ink-toned
  * text, muted leaf greens, and one earthy clay accent. Calm, botanical,
- * generous whitespace.
+ * generous whitespace. In the dark the journal reads by lamplight: deep
+ * green-charcoal grounds, the same hues lifted to stay legible.
  *
  * Custom fonts (a humanist serif for headings) are a Phase 4 polish item; for
  * now the type scale rides the platform system font.
  */
+import { DynamicColorIOS, Platform, type ColorValue } from 'react-native';
 
-/** Raw palette. Reach for `color` (semantic roles) in components, not this. */
-const palette = {
-  // Paper — warm off-white backgrounds, like aged journal stock.
-  paper: '#F5F2EA',
-  paperRaised: '#FCFAF4',
-  paperSunken: '#EFEBDF',
+// The widget mirrors these values in targets/widget/index.swift — keep in sync.
 
-  // Ink — green-tinged charcoals for text.
-  ink: '#2B312A',
-  inkMuted: '#6E7268',
-  inkFaint: '#9A9C90',
+/** Light appearance — semantic roles as raw hex. */
+export const lightColor = {
+  background: '#F5F2EA', // paper
+  surface: '#FCFAF4', // paper, raised
+  surfaceSunken: '#EFEBDF',
 
-  // Hairlines and dividers.
-  line: '#E3DECF',
+  text: '#2B312A', // green-tinged ink
+  textMuted: '#6E7268',
+  textFaint: '#9A9C90',
+  textOnBrand: '#FFFFFF',
+  textOnAccent: '#FFFFFF',
 
-  // Canopy — the botanical greens that carry the brand.
-  canopy: '#3F6B4E',
-  canopyMuted: '#6E9277',
-  sprout: '#8FB596',
+  border: '#E3DECF',
 
-  // Clay — a single warm earthy accent for primary actions and highlights.
-  clay: '#B26A45',
-  clayMuted: '#D8B49E',
+  brand: '#3F6B4E', // canopy green
+  brandMuted: '#6E9277',
+  brandSoft: '#8FB596',
 
-  // Status hues, kept muted to stay in the journal's voice.
-  amber: '#C18A3E',
-  brick: '#A24B3C',
-  leaf: '#4E7C59',
-
-  white: '#FFFFFF',
-} as const;
-
-/**
- * Semantic color roles. UI refers to intent ("text", "brand", "border"),
- * never to a raw hue, so a future dark theme is a swap here, not a rewrite.
- */
-export const color = {
-  background: palette.paper,
-  surface: palette.paperRaised,
-  surfaceSunken: palette.paperSunken,
-
-  text: palette.ink,
-  textMuted: palette.inkMuted,
-  textFaint: palette.inkFaint,
-  textOnBrand: palette.white,
-  textOnAccent: palette.white,
-
-  border: palette.line,
-
-  brand: palette.canopy,
-  brandMuted: palette.canopyMuted,
-  brandSoft: palette.sprout,
-
-  accent: palette.clay,
-  accentMuted: palette.clayMuted,
+  accent: '#B26A45', // warm clay
+  accentMuted: '#D8B49E',
 
   // Status, mapped to the watering domain.
-  due: palette.amber,
-  overdue: palette.brick,
-  watered: palette.leaf,
-  info: palette.canopy,
+  due: '#C18A3E', // amber
+  overdue: '#A24B3C', // brick
+  watered: '#4E7C59', // leaf
+  info: '#3F6B4E',
 } as const;
+
+/** Dark appearance — the same roles by lamplight. */
+export const darkColor = {
+  background: '#20231F',
+  surface: '#2A2E28',
+  surfaceSunken: '#181B17',
+
+  text: '#ECEDE8',
+  textMuted: '#A9ACA1',
+  textFaint: '#7E8177',
+  textOnBrand: '#1C1F1B', // brand lightens in the dark, so its text darkens
+  textOnAccent: '#1C1F1B',
+
+  border: '#3A3E37',
+
+  brand: '#8FB596',
+  brandMuted: '#6E9277',
+  brandSoft: '#4E6B57',
+
+  accent: '#C98B66',
+  accentMuted: '#8A5D43',
+
+  due: '#D8A75F',
+  overdue: '#C97A68',
+  watered: '#7FA98B',
+  info: '#8FB596',
+} as const;
+
+export type ColorToken = keyof typeof lightColor;
+
+/**
+ * Semantic color roles, adaptive. On iOS each role is a `DynamicColorIOS`
+ * pair the OS resolves live, so static `StyleSheet.create` styles follow
+ * appearance changes with no re-render plumbing. Elsewhere (Android lands in
+ * Phase 6, Jest) the light palette applies.
+ */
+export const color: Record<ColorToken, ColorValue> =
+  Platform.OS === 'ios'
+    ? (Object.fromEntries(
+        (Object.keys(lightColor) as ColorToken[]).map((role) => [
+          role,
+          DynamicColorIOS({ light: lightColor[role], dark: darkColor[role] }),
+        ]),
+      ) as Record<ColorToken, ColorValue>)
+    : lightColor;
 
 /** 4-point spacing scale. Generous by default — whitespace is part of the calm. */
 export const space = {
@@ -122,7 +136,6 @@ export const typography = {
 /** The whole token set, also exported as one object for convenience. */
 export const tokens = { color, space, radius, fontWeight, typography } as const;
 
-export type ColorToken = keyof typeof color;
 export type SpaceToken = keyof typeof space;
 export type RadiusToken = keyof typeof radius;
 export type TypographyToken = keyof typeof typography;

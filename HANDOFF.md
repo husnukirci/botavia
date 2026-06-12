@@ -6,6 +6,90 @@ reason), and the exact first action for the next phase. The next session reads
 
 ---
 
+## Phase 4 — Polish, onboarding & native widget (2026-06-12)
+
+**Status:** complete. Tagged `phase-4`.
+
+### What shipped
+
+The native-module showcase plus the finish work: an iOS home-screen widget
+("Water today"), full light/dark, splash, onboarding/settings/haptics (earlier
+in the phase), and the states/a11y/perf pass.
+
+- **iOS widget** (the ADR-010 deliverable, mechanism in ADR-015):
+  - `src/scheduling/widget-snapshot.ts` — pure snapshot builder (Tier 1, 6
+    tests): due plants sorted most-overdue-first, capped at 6 rows, full
+    `dueCount` for "+N more", `nextUpcomingAt` for the all-watered state.
+    Carries per-plant ISO due dates so the widget re-derives "today"/"overdue"
+    when its timeline rolls past midnight with the app closed.
+  - `modules/botavia-widget` — local Expo Module in Swift: writes the JSON to
+    App Group `group.com.botavia.app` (key `dueSnapshot`) and reloads WidgetKit
+    timelines. `src/scheduling/widget-bridge.ts` is its only caller; silent
+    no-op where unlinked.
+  - `targets/widget/index.swift` — WidgetKit/SwiftUI extension via
+    `@bacons/apple-targets`: small + medium families, overdue labels, deep
+    links (`botavia://` and `botavia://plant/<id>` per row), all-watered state
+    naming the next due date. Refresh rides the notification-reschedule
+    triggers (DB-ready, foreground, watered).
+  - Verified live on the iPhone 17 Pro simulator: gallery → add → renders real
+    snapshot data in both appearances → deep-links into the app.
+- **Dark mode** (`src/theme/tokens.ts`): every semantic role is a
+  `DynamicColorIOS` pair (light/dark palettes exported separately; Android
+  falls back to light until Phase 6). Static `StyleSheet.create` keeps working;
+  switching is live. The navigation header resolves colors in JS via
+  `useColorScheme` — the native header doesn't accept dynamic colors.
+- **Splash** (`expo-splash-screen` plugin): icon on paper `#F5F2EA`, dark on
+  `#20231F`.
+- **States/a11y/perf audit:** screens already covered loading/error/empty via
+  `StateMessage`; added an accessibility label+hint to the due-today row. Lists
+  are FlatList+keyExtractor, photos are expo-image, no reduce-motion-hostile
+  animation exists. Cold-start measurement deferred to a Release build
+  (Phase 5) — debug-build numbers mislead.
+
+**Gate:** typecheck · lint · format · test green (54 tests).
+
+### Key files
+
+- `targets/widget/` (`index.swift`, `expo-target.config.js`,
+  `generated.entitlements`, `Info.plist`); `modules/botavia-widget/`.
+- `src/scheduling/`: `widget-snapshot.ts` (+test), `widget-bridge.ts`.
+- `src/theme/tokens.ts` (light/dark palettes); `app/_layout.tsx` (nav colors,
+  StatusBar auto, widget refresh); `app.json` (App Group entitlement, splash,
+  `@bacons/apple-targets` plugin).
+
+### Deviations / notes
+
+1. **Expo Go is dead for this project** — the widget extension and local Expo
+   Module require a dev build: `npx expo run:ios` (ADR-015 records the
+   trade-off). After editing `targets/` or `app.json`, run
+   `npx expo prebuild -p ios --clean` first: the plugin's incremental mode
+   crashes when target files disappear.
+2. **Widget colors are programmatic Swift, not asset-catalog colorsets.** The
+   extension target never compiled its catalog (no `Assets.car` in the appex →
+   blank white widget). Trait-adaptive `UIColor`s in `index.swift` mirror the
+   token palettes — keep the three color sources (tokens.ts light/dark, widget
+   Palette) in sync.
+3. **The App Group entitlement must be declared in `expo-target.config.js`
+   explicitly** — the plugin's documented auto-mirroring from app.json did not
+   fire.
+4. **`ios.appleTeamId` is unset** — prebuild warns; simulator builds don't
+   care. Set it before any device build (Phase 5).
+5. **Live Activity / Dynamic Island (stretch)** not attempted — scope guard.
+6. **Toolchain:** CocoaPods 1.16.2 via Homebrew (brew was broken — stale
+   2019 core tap removed, broken Ruby-2.3 `pod` binstub deleted).
+7. **Custom heading font** (tokens.ts header note) remains open — small,
+   self-contained polish if wanted later.
+
+### Exact first action for Phase 5
+
+Read `PLAN.md §6` Phase 5 (release readiness). Suggested first step: set
+`ios.appleTeamId`, produce a Release build (`npx expo run:ios --configuration
+Release`), and measure cold start + memory on it; then work the store-prep
+checklist. Start a fresh session; read `PLAN.md §6 Phase 5`, `CLAUDE.md`, and
+this entry.
+
+---
+
 ## Phase 3 — Watering engine & reminders (2026-06-11)
 
 **Status:** complete. Tagged `phase-3`.

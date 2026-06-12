@@ -1,4 +1,4 @@
-import { Link, Stack, useRouter } from 'expo-router';
+import { Link, Redirect, Stack, useRouter } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -7,6 +7,7 @@ import { PlantThumb } from '@/components/plant-thumb';
 import { Screen } from '@/components/screen';
 import { StateMessage } from '@/components/state-message';
 import { usePlantList } from '@/plants/use-plants';
+import { usePreferences } from '@/preferences/store';
 import { NotificationBanner } from '@/scheduling/notification-banner';
 import { markWatered, useDueToday } from '@/scheduling/use-watering';
 import { WaterTodaySection } from '@/scheduling/water-today-section';
@@ -16,12 +17,26 @@ export default function PlantListScreen() {
   const router = useRouter();
   const list = usePlantList();
   const due = useDueToday();
+  const onboarded = usePreferences((s) => s.onboarded);
+
+  // First run lands on onboarding (preferences are hydrated before any screen
+  // renders, gated in the root layout).
+  if (!onboarded) {
+    return <Redirect href="/onboarding" />;
+  }
 
   return (
     <>
       <Stack.Screen
         options={{
           title: 'Your plants',
+          headerLeft: () => (
+            <Link href="/settings" accessibilityLabel="Settings">
+              <AppText variant="bodyStrong" tone="brand">
+                Settings
+              </AppText>
+            </Link>
+          ),
           headerRight: () => (
             <Link href="/plant/identify" accessibilityLabel="Add plant">
               <AppText variant="bodyStrong" tone="brand">

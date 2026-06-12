@@ -10,7 +10,10 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.botavia.app"
+      "bundleIdentifier": "com.botavia.app",
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.com.botavia.app"]
+      }
     },
     "android": {
       "package": "com.botavia.app",
@@ -38,7 +41,20 @@
           "cameraPermission": "Botavia uses the camera so you can photograph your plant."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "@bacons/apple-targets",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#F5F2EA",
+          "dark": {
+            "backgroundColor": "#20231F"
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

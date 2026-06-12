@@ -8,6 +8,7 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { db } from '@/db/client';
 import { addPhoto, createPlant } from '@/db/queries/plants';
+import { hapticSuccess } from '@/lib/haptics';
 import { getIdentificationProvider } from '@/identification/provider';
 import type { Candidate } from '@/identification/schema';
 import { SuggestionView } from '@/identification/suggestion-view';
@@ -66,6 +67,7 @@ export default function IdentifyScreen() {
       identificationToPlantInput(candidateFor(outcome), outcome.careProfile),
     );
     addPhoto(db, { plantId: id, fileUri: photoUri, makePrimary: true });
+    hapticSuccess();
     router.replace(`/plant/${id}`);
   };
 
